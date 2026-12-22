@@ -6,7 +6,7 @@
 export interface X402PaymentRequirement {
   scheme: "x402";
   network: "kite-testnet" | "kite-mainnet";
-  chainId: number; // 2368 for Kite Testnet
+  chainId: number; // 2368 for Kite Testnet, 2369 for Kite Mainnet
   payee: string;
   amount: bigint;
   tokenAddress: string;
