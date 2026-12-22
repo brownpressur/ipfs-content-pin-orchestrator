@@ -6,7 +6,7 @@
 export interface X402PaymentRequirement {
   scheme: "x402";
   network: "kite-testnet" | "kite-mainnet";
-  chainId: number; // 2368 for Kite Testnet
+  chainId: number; // 2368 for Kite Testnet, 2369 for Kite Mainnet
   payee: string;
   amount: bigint;
   tokenAddress: string;
@@ -32,9 +32,11 @@ export interface AgentConfig {
   timeoutMs: number;
 }
 
+export type ExecutionStatus = "PENDING" | "VERIFIED" | "FAILED";
+
 export interface ExecutionRecord {
   id: string;
-  status: "PENDING" | "VERIFIED" | "FAILED";
+  status: ExecutionStatus;
   timestamp: number;
   payloadDigest: string;
   receipt?: X402Receipt;
