@@ -14,20 +14,48 @@ export class X402PaymentHandler {
    * Parse WWW-Authenticate header from HTTP 402 Payment Required response
    */
   public parseChallenge(headerValue: string): X402PaymentRequirement {
-    const parts = headerValue.split(",").map((s) => s.trim());
+    const trimmed = (headerValue ?? "").trim();
+    if (trimmed.length === 0) {
+      throw new Error("Empty x402 challenge header");
+    }
+
+    const parts = trimmed.split(",").map((s) => s.trim()).filter((s) => s.length > 0);
     const result: Partial<X402PaymentRequirement> = {
       scheme: "x402",
       chainId: 2368,
       network: "kite-testnet",
     };
 
+    let parsedFields = 0;
     for (const part of parts) {
       const [key, val] = part.split("=").map((v) => v.trim().replace(/^"|"$/g, ""));
-      if (key === "payee") result.payee = val;
-      if (key === "amount") result.amount = BigInt(val);
-      if (key === "token") result.tokenAddress = val;
-      if (key === "nonce") result.nonce = val;
-      if (key === "expiry") result.expiry = parseInt(val, 10);
+      if (!key || val === undefined || val === "") continue;
+      if (key === "payee") {
+        result.payee = val;
+        parsedFields++;
+      }
+      if (key === "amount") {
+        if (!/^\d+$/.test(val)) throw new Error(`Invalid x402 amount: ${val}`);
+        result.amount = BigInt(val);
+        parsedFields++;
+      }
+      if (key === "token") {
+        result.tokenAddress = val;
+        parsedFields++;
+      }
+      if (key === "nonce") {
+        result.nonce = val;
+        parsedFields++;
+      }
+      if (key === "expiry") {
+        if (!/^\d+$/.test(val)) throw new Error(`Invalid x402 expiry: ${val}`);
+        result.expiry = parseInt(val, 10);
+        parsedFields++;
+      }
+    }
+
+    if (parsedFields === 0) {
+      throw new Error("Malformed x402 challenge header: no recognizable fields");
     }
 
     return result as X402PaymentRequirement;
