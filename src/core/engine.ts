@@ -21,8 +21,15 @@ export class IpfsContentPinOrchestrator {
   }
 
   public processOperation(payload: Record<string, unknown>, receipt?: X402Receipt): ExecutionRecord {
+    if (payload === null || typeof payload !== "object" || Array.isArray(payload)) {
+      throw new TypeError("processOperation: payload must be a non-null plain object");
+    }
+
     const id = `op_${crypto.randomBytes(8).toString("hex")}`;
     const payloadStr = JSON.stringify(payload);
+    if (payloadStr === undefined) {
+      throw new TypeError("processOperation: payload could not be serialized");
+    }
     const digest = crypto.createHash("sha256").update(payloadStr).digest("hex");
 
     const record: ExecutionRecord = {
@@ -38,6 +45,9 @@ export class IpfsContentPinOrchestrator {
   }
 
   public getRecord(id: string): ExecutionRecord | undefined {
+    if (typeof id !== "string" || id.length === 0) {
+      return undefined;
+    }
     return this.records.get(id);
   }
 
