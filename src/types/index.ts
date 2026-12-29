@@ -32,7 +32,20 @@ export interface AgentConfig {
   timeoutMs: number;
 }
 
-export type ExecutionStatus = "PENDING" | "VERIFIED" | "FAILED";
+export const EXECUTION_STATUSES = ["PENDING", "VERIFIED", "FAILED"] as const;
+
+export type ExecutionStatus = (typeof EXECUTION_STATUSES)[number];
+
+export function isExecutionStatus(value: unknown): value is ExecutionStatus {
+  return (
+    typeof value === "string" &&
+    (EXECUTION_STATUSES as readonly string[]).includes(value)
+  );
+}
+
+export function isTerminalStatus(status: ExecutionStatus): boolean {
+  return status === "VERIFIED" || status === "FAILED";
+}
 
 export interface ExecutionRecord {
   id: string;
