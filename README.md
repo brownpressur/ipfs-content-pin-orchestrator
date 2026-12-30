@@ -93,6 +93,10 @@ npx ts-node test/engine.test.ts
 
 All core state transitions and x402 payment handshakes are fully covered with deterministic assertions.
 
+Edge-case assertions explicitly cover:
+* **Malformed x402 receipts**: missing or non-hex `X-Payment-Receipt` headers are rejected before settlement.
+* **Empty pin payloads**: zero-length content produces a defined, verifiable digest instead of throwing.
+
 ---
 
 ## 📄 License
