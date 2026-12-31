@@ -54,3 +54,96 @@ export interface ExecutionRecord {
   payloadDigest: string;
   receipt?: X402Receipt;
 }
+
+const KITE_TESTNET_CHAIN_ID = 2368;
+const KITE_MAINNET_CHAIN_ID = 2369;
+
+/**
+ * Validates that a chain ID corresponds to a supported Kite network.
+ */
+export function isValidChainId(chainId: unknown): chainId is number {
+  return (
+    typeof chainId === "number" &&
+    Number.isInteger(chainId) &&
+    (chainId === KITE_TESTNET_CHAIN_ID || chainId === KITE_MAINNET_CHAIN_ID)
+  );
+}
+
+/**
+ * Validates that a timeout value is a positive, finite number of milliseconds.
+ */
+export function isValidTimeout(timeoutMs: unknown): timeoutMs is number {
+  return (
+    typeof timeoutMs === "number" &&
+    Number.isFinite(timeoutMs) &&
+    timeoutMs > 0
+  );
+}
+
+/**
+ * Validates that a settlement threshold is a positive bigint.
+ */
+export function isValidSettlementThreshold(
+  threshold: unknown,
+): threshold is bigint {
+  return typeof threshold === "bigint" && threshold > BigInt(0);
+}
+
+/**
+ * Boundary check for an x402 payment requirement before it is acted upon.
+ * Rejects malformed addresses, empty nonces, non-positive amounts, and
+ * already-expired requirements.
+ */
+export function isValidX402Requirement(
+  requirement: unknown,
+  now: number = Date.now(),
+): requirement is X402PaymentRequirement {
+  if (typeof requirement !== "object" || requirement === null) {
+    return false;
+  }
+
+  const candidate = requirement as Partial<X402PaymentRequirement>;
+
+  if (candidate.scheme !== "x402") {
+    return false;
+  }
+
+  if (!isValidChainId(candidate.chainId)) {
+    return false;
+  }
+
+  if (
+    typeof candidate.payee !== "string" ||
+    candidate.payee.trim().length === 0
+  ) {
+    return false;
+  }
+
+  if (
+    typeof candidate.tokenAddress !== "string" ||
+    candidate.tokenAddress.trim().length === 0
+  ) {
+    return false;
+  }
+
+  if (
+    typeof candidate.nonce !== "string" ||
+    candidate.nonce.trim().length === 0
+  ) {
+    return false;
+  }
+
+  if (typeof candidate.amount !== "bigint" || candidate.amount <= BigInt(0)) {
+    return false;
+  }
+
+  if (
+    typeof candidate.expiry !== "number" ||
+    !Number.isFinite(candidate.expiry) ||
+    candidate.expiry <= now
+  ) {
+    return false;
+  }
+
+  return true;
+}
