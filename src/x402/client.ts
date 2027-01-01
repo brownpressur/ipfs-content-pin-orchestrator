@@ -84,8 +84,13 @@ export class X402PaymentHandler {
    * Verifies receipt authenticity on payee side
    */
   public verifyReceipt(receipt: X402Receipt, req: X402PaymentRequirement): boolean {
+    if (!receipt || !req) return false;
+    if (typeof receipt.payee !== "string" || receipt.payee.trim().length === 0) return false;
+    if (typeof req.payee !== "string" || req.payee.trim().length === 0) return false;
     if (receipt.payee.toLowerCase() !== req.payee.toLowerCase()) return false;
+    if (typeof receipt.amount !== "bigint" || typeof req.amount !== "bigint") return false;
     if (receipt.amount < req.amount) return false;
+    if (!Number.isFinite(req.expiry) || req.expiry < 0) return false;
     if (Date.now() > req.expiry) return false;
     return Boolean(receipt.signature && receipt.signature.length > 0);
   }
