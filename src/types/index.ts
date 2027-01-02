@@ -147,3 +147,38 @@ export function isValidX402Requirement(
 
   return true;
 }
+
+/**
+ * Edge-case assertions for the x402 requirement boundary check.
+ * Guards the expiry boundary (expiry === now must be rejected) and the
+ * non-positive amount guard.
+ */
+function assertX402RequirementBoundaries(): void {
+  const base: X402PaymentRequirement = {
+    scheme: "x402",
+    network: "kite-testnet",
+    chainId: KITE_TESTNET_CHAIN_ID,
+    payee: "0x0000000000000000000000000000000000000001",
+    amount: BigInt(1),
+    tokenAddress: "0x0000000000000000000000000000000000000002",
+    nonce: "nonce-1",
+    expiry: 1_000,
+  };
+
+  // Expiry equal to `now` is already expired and must be rejected.
+  if (isValidX402Requirement(base, 1_000)) {
+    throw new Error("Expected requirement with expiry === now to be rejected");
+  }
+
+  // A requirement expiring in the future is accepted.
+  if (!isValidX402Requirement(base, 999)) {
+    throw new Error("Expected requirement with future expiry to be accepted");
+  }
+
+  // Non-positive amounts must be rejected even with a valid expiry.
+  if (isValidX402Requirement({ ...base, amount: BigInt(0) }, 999)) {
+    throw new Error("Expected requirement with zero amount to be rejected");
+  }
+}
+
+assertX402RequirementBoundaries();
